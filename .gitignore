@@ -1,0 +1,15 @@
+color.cpp
+exp.cpp
+
+*.exe
+*.txt
+*.s
+*.obj
+
+build/
+.vscode/
+
+tasks.json
+settings.json
+launch.json
+c_cpp_properties.json
