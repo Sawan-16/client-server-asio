@@ -2,7 +2,6 @@ color.cpp
 exp.cpp
 
 *.exe
-*.txt
 *.s
 *.obj
 
@@ -13,3 +12,6 @@ tasks.json
 settings.json
 launch.json
 c_cpp_properties.json
+
+learned.txt
+notes.txt

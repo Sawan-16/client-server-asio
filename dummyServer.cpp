@@ -1,4 +1,10 @@
 #define _WIN32_WINNT 0x0A00
+#define FTXUI_IMPLEMENTATION
+#define FTXUI_IMPLEMENTATION
+
+#include <ftxui/dom/elements.hpp>
+#include <ftxui/screen/screen.hpp>
+
 #include <asio.hpp>
 #include <iostream>
 #include <vector>
@@ -8,6 +14,7 @@
 #include <mutex>
 #include "connection.hpp"
 #include "ansi.hpp"
+#include "tsqueue.hpp"
 
 using asio::ip::tcp;
 std::atomic<bool> flag = true;
@@ -19,13 +26,15 @@ class Server
     tcp::endpoint _endpoint;
     tcp::acceptor _acceptor;
     std::unordered_map <int,std::shared_ptr<connection>> con;
+    std::vector <std::jthread> thread_store;
     uint16_t next_id = 1;
-    std::string password = "passwordjkshfksa";
-    std::mutex m1,m2,me;
+    std::string password = "pass";  //***** 
+    std::mutex m1,m2,me,ts;
+    queue message_box;
     
     public:
     Server(int port)
-       :_endpoint(asio::ip::make_address("ip"), port),
+       :_endpoint(asio::ip::make_address("10.127.144.195"), port),
         _acceptor(_context, _endpoint)
     {
         std::cout << "        BEHOLD!! The Server has been created\n";
@@ -37,26 +46,30 @@ class Server
     }
     void AcceptLoop()
     {
-        while(true)
+        while(flag.load())
         {
             if(!flag.load()){return;}
             asio::ip::tcp::socket socket(_context);
             _acceptor.accept(socket);
             std::cout << "\n        new client accepted" << next_id << std::endl;
+            
             m1.lock();
             con[next_id] = std::make_shared<connection>(std::move(socket));     // incorrect version - con[next_id] = std::make_shared<connection>(connection(std::move(socket)));
             m1.unlock();
+            
             next_id++;
-            std::cout << "\x1B[93mnew member joined the chat!\033[0m" << " " << next_id-1 << std::endl;     // bright yellow
+            std::cout << "\x1B[93mnew member joined the chat!\033[0m \nclient id is " << " " << next_id-1 << std::endl;     // bright yellow
             std::jthread t1(&Server::check, this, next_id-1);    //std::thread t1(check, next_id-1) very wrong to write this... got 3 error on just 1 line
-            // I think This is a big problem if client2 connects it is going to try to overwrite t1 error 
-            // I will fix this later 
+            
+            ts.lock();
+            thread_store.push_back(std::move(t1));
+            ts.unlock();
         }
     }
     void read(std::shared_ptr<connection>& sock, const int& id)
     {
         std::string msg;
-        while (flag.load())
+        while (flag.load() && sock->_socket.is_open())
         {
             asio::error_code ec;
             asio::read_until(sock->_socket, sock->_buf, '\n', ec);
@@ -65,13 +78,15 @@ class Server
                 me.lock();
                 con.erase(id);
                 me.unlock();
+                std::cout << ansi::fg::cyan << "client ID: " << id << " was removed" << ansi::reset << std::endl;
                 return;
             }
             std::istream is(&sock->_buf); std::getline(is,msg);
-            std::cout << ansi::fg::bright_yellow << "client ID:" << ansi::fg::cend << msg << std::endl;
+            //std::cout << ansi::fg::bright_yellow << "client ID:"<< id << ansi::fg::cend << msg << std::endl;
+            message_box.put_msg(msg);
         }
-
     }
+
     std::string send_msg_All()    
     {
         std::string msg;
@@ -82,7 +97,14 @@ class Server
 
         for(auto& [id,sock] : con)
         {
-            asio::write(sock->_socket, asio::buffer(msg + "\n"));
+            if(sock->_socket.is_open())
+            {   
+                asio::write(sock->_socket, asio::buffer(msg + "\n"));
+            }
+            else
+            {
+                std::cerr << "client ID : " << id << "socket is closed" << std::endl;
+            }
         }
         return msg;
     }   
@@ -101,7 +123,9 @@ class Server
         }
         else
         {
+            asio::error_code ec;
             std::lock_guard lock(m2);
+            con[id]->_socket.close(ec);
             con.erase(id);
             std::cerr << "\x1B[93mclient id:\033[0m" << " " << next_id-1 <<  "\x1B[93mhas been removed!\033[0m" << std::endl;   // bright yellow
             //need to terminate this thread 
@@ -120,7 +144,7 @@ class Server
 
 int main()
 {
-    Server server{6000};
+    Server server{8000};
     std::thread accept_thread(&Server::AcceptLoop, &server);
     while(true)
     {

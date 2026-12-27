@@ -15,6 +15,8 @@ namespace style {
     inline constexpr std::string_view blink         = "\x1B[5m";
     inline constexpr std::string_view inverse       = "\x1B[7m";
     inline constexpr std::string_view strikethrough = "\x1B[9m";
+
+    inline constexpr std::string_view clear         = "\x1b[2K\r";
 }
 
 namespace fg {

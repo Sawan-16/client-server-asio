@@ -29,7 +29,7 @@ class client
 	asio::io_context _context;
     tcp::endpoint _endpoint; //{asio::ip::make_address("10.11.167.195"),28766};
 	tcp::socket _socket;
-	std::string password = "passwordjkshfksa\n";
+	std::string password = "22nz3q[c?c'_v_RkWf{7nTi<`iy8,#\n";
 	std::jthread t1;
 	std::atomic<bool> isbroken = true;
 
@@ -102,7 +102,7 @@ public:
 
 int main()
 {
-	client client1("ip", 6000);
+	client client1("10..",8000);  // ****
 	bool flag = client1.Connect();
 	if(flag == true)
 	{

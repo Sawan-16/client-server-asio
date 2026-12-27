@@ -3,9 +3,9 @@ import time
 import socket
 import random
 
-IP_HOST = "10.127.144.195"
-PORT = 8058
-PASSWORD = "openX....Khul jaA simsim...."
+IP_HOST = "..."
+PORT = 8000
+PASSWORD = "passowrd"
 
 _socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 _socket.connect((IP_HOST,PORT))
@@ -45,7 +45,7 @@ LIST = [f"hii from bot{bot_no}",
 for i in range(5):
     index = random.randint(0,len(LIST)-1)
     send(LIST[index])
-    time.sleep(1)
+    time.sleep(5)
 
 send("BYE")
 _socket.close()
